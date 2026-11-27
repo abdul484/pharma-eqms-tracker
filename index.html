@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PharmaQMS | Quality Deviation & CAPA Management System</title>
+  <meta name="description" content="Enterprise Pharmaceutical Quality Deviation & CAPA Management System compliant with cGMP & 21 CFR Part 11">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            pharma: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              800: '#0c4a6e',
+              900: '#082f49',
+            },
+            clinical: {
+              teal: '#0d9488',
+              navy: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+  <!-- ============================================================================== -->
+  <!-- SIDEBAR NAVIGATION -->
+  <!-- ============================================================================== -->
+  <aside id="sidebar" class="w-full lg:w-72 bg-slate-900 text-white flex flex-col flex-shrink-0 z-30 transition-all duration-300">
+    <!-- Brand Header -->
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="text-lg font-bold tracking-tight text-white">Pharma<span class="text-sky-400">QMS</span></span>
+            <span class="text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded">GxP</span>
+          </div>
+          <p class="text-xs text-slate-400">Quality & CAPA System</p>
+        </div>
+      </div>
+      <button id="mobileMenuToggle" class="lg:hidden p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav id="navMenu" class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+      <div class="px-3 py-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        Quality Assurance Core
+      </div>
+
+      <!-- Tab 1: Executive Dashboard -->
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors bg-sky-600 text-white shadow-sm">
+        <div class="flex items-center space-x-3">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Executive Dashboard</span>
+        </div>
+        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-700/60 text-sky-100">Live</span>
+      </button>
+
+      <!-- Tab 2: Log New Deviation -->
+      <button onclick="switchTab('log-deviation')" id="nav-log-deviation" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+        <div class="flex items-center space-x-3">
+          <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+          <span>Log New Deviation</span>
+        </div>
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Form</span>
+      </button>
+
+      <!-- Tab 3: Deviation & CAPA Workflow -->
+      <button onclick="switchTab('workflow')" id="nav-workflow" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+        <div class="flex items-center space-x-3">
+          <i data-lucide="git-pull-request" class="w-5 h-5"></i>
+          <span>Deviation & CAPA Table</span>
+        </div>
+        <span id="badgeWorkflowPending" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+      </button>
+
+      <!-- Tab 4: Immutable Audit Trail -->
+      <button onclick="switchTab('audit-trail')" id="nav-audit-trail" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+        <div class="flex items-center space-x-3">
+          <i data-lucide="lock" class="w-5 h-5 text-emerald-400"></i>
+          <span>Immutable Audit Trail</span>
+        </div>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">21 CFR 11</span>
+      </button>
+
+      <div class="pt-4 px-3 py-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        System & Integrity
+      </div>
+
+      <!-- Quick Action: Direct Database Config -->
+      <button onclick="openConfigModal()" class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+        <i data-lucide="database" class="w-4 h-4 text-sky-400"></i>
+        <span>Supabase Connection</span>
+      </button>
+
+      <!-- Quick Action: Export All Audit Logs -->
+      <button onclick="exportAuditTrailCSV()" class="w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+        <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+        <span>Export GxP Audit Log</span>
+      </button>
+    </nav>
+
+    <!-- Sidebar Footer / Compliance Badge -->
+    <div class="p-4 border-t border-slate-800 bg-slate-950/60">
+      <div class="rounded-lg p-3 bg-slate-900 border border-slate-800 text-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Database Source</span>
+          <span id="sidebarDbStatus" class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse"></span>
+            Supabase Ready
+          </span>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-400">Compliance Standard</span>
+          <span class="font-mono text-slate-300">21 CFR Part 11</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-400">QA SOP Ref</span>
+          <span class="font-mono text-slate-300">SOP-QA-042 v4.2</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============================================================================== -->
+  <!-- MAIN CONTENT CONTAINER -->
+  <!-- ============================================================================== -->
+  <div class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <!-- Breadcrumb / View Title -->
+      <div class="flex items-center space-x-3">
+        <div class="p-2 rounded-lg bg-sky-50 text-sky-600">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 id="pageTitle" class="text-lg font-bold text-slate-900 leading-tight">Executive Dashboard</h1>
+          <p id="pageSubtitle" class="text-xs text-slate-500">Real-time GxP non-conformance metrics and CAPA status</p>
+        </div>
+      </div>
+
+      <!-- Right Header Actions -->
+      <div class="flex items-center space-x-3">
+        <!-- Live System Clock -->
+        <div class="hidden sm:flex items-center space-x-2 text-xs font-mono bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg text-slate-600">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span id="liveClock">2026-11-27 22:36:00 UTC+05:30</span>
+        </div>
+
+        <!-- Connection Status Pill -->
+        <button onclick="openConfigModal()" id="dbStatusPill" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 transition-colors" title="Click to view/edit Supabase credentials">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="dbStatusText">Supabase Sync</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-emerald-600"></i>
+        </button>
+
+        <!-- Quick Log Button -->
+        <button onclick="switchTab('log-deviation')" class="inline-flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Log Deviation</span>
+        </button>
+
+        <!-- Current User Avatar Pill -->
+        <div class="flex items-center space-x-2.5 pl-2 border-l border-slate-200">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-sky-600 text-white flex items-center justify-center text-xs font-bold shadow-sm">
+            MV
+          </div>
+          <div class="hidden md:block text-left text-xs">
+            <div class="font-semibold text-slate-800">Marcus Vance</div>
+            <div class="text-[10px] text-slate-500">QA Director (Authorized)</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View Switcher Areas -->
+    <main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ============================================================================== -->
+      <!-- TAB 1: EXECUTIVE DASHBOARD -->
+      <!-- ============================================================================== -->
+      <section id="section-dashboard" class="tab-section space-y-6">
+        
+        <!-- Welcome & Compliance Banner -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 rounded-2xl p-6 text-white shadow-md relative overflow-hidden">
+          <div class="absolute -right-6 -bottom-8 opacity-10 pointer-events-none">
+            <i data-lucide="shield-check" class="w-64 h-64 text-white"></i>
+          </div>
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-medium">
+                <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+                <span>Current Good Manufacturing Practice (cGMP) Validated</span>
+              </div>
+              <h2 class="text-xl md:text-2xl font-bold tracking-tight">Pharmaceutical Quality Non-Conformance Overview</h2>
+              <p class="text-slate-300 text-xs md:text-sm max-w-2xl">
+                Continuous compliance tracking under US FDA 21 CFR Part 211 & Part 11 electronic records. Active investigation workflows, CAPA assignments, and sign-offs.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="refreshAllData()" class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium border border-white/10 backdrop-blur-sm transition-all">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>Refresh Metrics</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Top KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- Card 1: Total Deviations -->
+          <div class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Deviations</p>
+                <h3 id="kpiTotalDeviations" class="text-3xl font-extrabold text-slate-900 mt-1">--</h3>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+              </div>
+            </div>
+            <div class="mt-4 flex items-center text-xs text-slate-500 space-x-1.5">
+              <span class="inline-flex items-center text-sky-700 font-semibold bg-sky-50 px-1.5 py-0.5 rounded text-[11px]">
+                <i data-lucide="layers" class="w-3 h-3 mr-1"></i> All Sites
+              </span>
+              <span>All recorded non-conformances</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Open Deviations -->
+          <div class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Open Deviations</p>
+                <h3 id="kpiOpenDeviations" class="text-3xl font-extrabold text-amber-600 mt-1">--</h3>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+              </div>
+            </div>
+            <div class="mt-4 flex items-center text-xs text-slate-500 space-x-1.5">
+              <span class="inline-flex items-center text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.5 rounded text-[11px]">
+                Action Required
+              </span>
+              <span>Awaiting QA investigation</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Critical Issues -->
+          <div class="stat-card bg-white rounded-2xl p-5 border border-rose-200 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-rose-600 uppercase tracking-wider font-semibold">Critical Issues</p>
+                <h3 id="kpiCriticalIssues" class="text-3xl font-extrabold text-rose-600 mt-1">--</h3>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center pulse-critical">
+                <i data-lucide="flame" class="w-6 h-6"></i>
+              </div>
+            </div>
+            <div class="mt-4 flex items-center text-xs text-rose-600 space-x-1.5 font-medium">
+              <span class="inline-flex items-center bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded text-[11px]">
+                <i data-lucide="alert-triangle" class="w-3 h-3 mr-1"></i> Quarantine Alert
+              </span>
+              <span>High GxP product risk</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Closed CAPAs -->
+          <div class="stat-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Closed CAPAs</p>
+                <h3 id="kpiClosedCapas" class="text-3xl font-extrabold text-emerald-600 mt-1">--</h3>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check-check" class="w-6 h-6"></i>
+              </div>
+            </div>
+            <div class="mt-4 flex items-center text-xs text-slate-500 space-x-1.5">
+              <span class="inline-flex items-center text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded text-[11px]">
+                Verified
+              </span>
+              <span>Remediation effectiveness proven</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Chart.js Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          <!-- Chart 1: Status Breakdown (Doughnut Chart) -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-4">
+              <div class="space-y-0.5">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="pie-chart" class="w-4 h-4 text-sky-600"></i>
+                  Deviation Status Breakdown
+                </h3>
+                <p class="text-xs text-slate-500">Distribution across Open, Under Investigation, CAPA Assigned & Closed</p>
+              </div>
+              <span class="text-xs font-mono font-medium bg-slate-100 px-2 py-1 rounded text-slate-600">Doughnut</span>
+            </div>
+            
+            <div class="relative flex-1 min-h-[280px] flex items-center justify-center">
+              <canvas id="statusChart"></canvas>
+            </div>
+
+            <!-- Legend Summary -->
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-slate-100 text-center text-xs">
+              <div class="p-2 rounded-lg bg-slate-50">
+                <div class="text-slate-500 text-[11px]">Open</div>
+                <div id="legendStatusOpen" class="font-bold text-slate-800 text-sm">0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-indigo-50">
+                <div class="text-indigo-600 text-[11px]">Investigation</div>
+                <div id="legendStatusInvestigation" class="font-bold text-indigo-800 text-sm">0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-amber-50">
+                <div class="text-amber-600 text-[11px]">CAPA Assigned</div>
+                <div id="legendStatusCapa" class="font-bold text-amber-800 text-sm">0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-emerald-50">
+                <div class="text-emerald-600 text-[11px]">Closed</div>
+                <div id="legendStatusClosed" class="font-bold text-emerald-800 text-sm">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart 2: Severity Breakdown (Bar Chart) -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-4">
+              <div class="space-y-0.5">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="bar-chart-3" class="w-4 h-4 text-rose-600"></i>
+                  Severity Risk Breakdown
+                </h3>
+                <p class="text-xs text-slate-500">GxP risk classification: Critical, Major, and Minor non-conformities</p>
+              </div>
+              <span class="text-xs font-mono font-medium bg-slate-100 px-2 py-1 rounded text-slate-600">Bar Chart</span>
+            </div>
+
+            <div class="relative flex-1 min-h-[280px] flex items-center justify-center">
+              <canvas id="severityChart"></canvas>
+            </div>
+
+            <!-- Legend Summary -->
+            <div class="mt-4 grid grid-cols-3 gap-2 pt-4 border-t border-slate-100 text-center text-xs">
+              <div class="p-2 rounded-lg bg-rose-50 border border-rose-100">
+                <div class="text-rose-700 text-[11px] font-semibold">Critical</div>
+                <div id="legendSeverityCritical" class="font-bold text-rose-900 text-sm">0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-amber-50 border border-amber-100">
+                <div class="text-amber-700 text-[11px] font-semibold">Major</div>
+                <div id="legendSeverityMajor" class="font-bold text-amber-900 text-sm">0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-sky-50 border border-sky-100">
+                <div class="text-sky-700 text-[11px] font-semibold">Minor</div>
+                <div id="legendSeverityMinor" class="font-bold text-sky-900 text-sm">0</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Departmental Distribution & Quick Insights -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="factory" class="w-4 h-4 text-slate-600"></i>
+                Department Distribution & Quality Impact
+              </h4>
+              <span class="text-xs text-slate-500">4 GxP Units</span>
+            </div>
+            <div id="departmentBreakdownContainer" class="space-y-3">
+              <!-- Dynamically populated department progress bars -->
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-teal-600"></i>
+              Regulatory Compliance Status
+            </h4>
+            <div class="space-y-3 text-xs">
+              <div class="flex items-start gap-2.5 p-3 rounded-xl bg-teal-50 border border-teal-100 text-teal-900">
+                <i data-lucide="check-circle" class="w-4 h-4 text-teal-600 mt-0.5 flex-shrink-0"></i>
+                <div>
+                  <div class="font-semibold">21 CFR Part 11 Active</div>
+                  <p class="text-teal-700 text-[11px] mt-0.5">Tamper-evident audit trail & secure PIN sign-off enabled.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-2.5 p-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900">
+                <i data-lucide="clock" class="w-4 h-4 text-sky-600 mt-0.5 flex-shrink-0"></i>
+                <div>
+                  <div class="font-semibold">30-Day Closure Target</div>
+                  <p class="text-sky-700 text-[11px] mt-0.5">Average cycle time within FDA inspection threshold.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
+                <i data-lucide="database" class="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0"></i>
+                <div>
+                  <div class="font-semibold">Audit Trail Immutability</div>
+                  <p class="text-slate-600 text-[11px] mt-0.5">Every creation and status modification recorded with timestamps.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ============================================================================== -->
+      <!-- TAB 2: LOG NEW DEVIATION -->
+      <!-- ============================================================================== -->
+      <section id="section-log-deviation" class="tab-section hidden space-y-6">
+        
+        <!-- Header Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200">
+                FORM: SOP-QA-042-F01
+              </span>
+              <span class="text-xs text-slate-500 font-medium">Rev. 05</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">Log New Quality Deviation (Non-Conformance)</h2>
+            <p class="text-xs text-slate-500 max-w-2xl">
+              Initiate an official GxP deviation record into the deviations table. In accordance with cGMP, deviations must be reported immediately upon discovery.
+            </p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200">
+              <i data-lucide="hash" class="w-3.5 h-3.5 mr-1 text-slate-500"></i>
+              Next Code: <strong id="nextCodePreview" class="ml-1 text-sky-600">DEV-2026-008</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- Form Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <form id="newDeviationForm" onsubmit="handleNewDeviationSubmit(event)" class="p-6 md:p-8 space-y-6">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              <!-- 1. Deviation Code (Auto-Generated) -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                  Deviation Code <span class="text-sky-600 font-mono lowercase">(auto-generated)</span>
+                </label>
+                <div class="relative">
+                  <input type="text" id="devCodeInput" name="deviation_code" readonly required
+                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-sky-700 cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    value="DEV-2026-008">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                    <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Sequential identifier compliant with QA SOP numbering standard.</p>
+              </div>
+
+              <!-- 2. Batch Number -->
+              <div>
+                <label for="devBatchInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                  Batch Number <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <input type="text" id="devBatchInput" name="batch_number" required placeholder="e.g. BN-AMX-2026-04"
+                    class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                    <i data-lucide="tag" class="w-4 h-4 text-slate-400"></i>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Batch / Lot number of active manufacturing run or raw material.</p>
+              </div>
+
+              <!-- 3. Product Name -->
+              <div>
+                <label for="devProductInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                  Product Name <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="devProductInput" name="product_name" required placeholder="e.g. Amoxicillin 500mg Capsules"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition">
+                
+                <!-- Quick Selection Chips -->
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  <span class="text-[10px] text-slate-400 py-0.5">Quick fill:</span>
+                  <button type="button" onclick="fillProduct('Amoxicillin 500mg Capsules')" class="text-[11px] px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition">Amoxicillin 500mg</button>
+                  <button type="button" onclick="fillProduct('Paracetamol 650mg Tablets')" class="text-[11px] px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition">Paracetamol 650mg</button>
+                  <button type="button" onclick="fillProduct('Metformin HCl 1000mg ER')" class="text-[11px] px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition">Metformin 1000mg</button>
+                  <button type="button" onclick="fillProduct('Insulin Glargine 100 U/mL')" class="text-[11px] px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition">Insulin Glargine</button>
+                </div>
+              </div>
+
+              <!-- 4. Department -->
+              <div>
+                <label for="devDeptSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                  Department <span class="text-rose-500">*</span>
+                </label>
+                <select id="devDeptSelect" name="department" required
+                  class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition">
+                  <option value="">Select Department...</option>
+                  <option value="Quality Control Lab">Quality Control Lab</option>
+                  <option value="Tablet Manufacturing">Tablet Manufacturing</option>
+                  <option value="Packaging">Packaging</option>
+                  <option value="Warehouse">Warehouse</option>
+                </select>
+                <p class="text-[11px] text-slate-500 mt-1">Designated GxP operational unit responsible for root cause investigation.</p>
+              </div>
+
+            </div>
+
+            <!-- 5. Severity Selection (Visual Selector) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                Severity Level <span class="text-rose-500">*</span>
+              </label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- Critical -->
+                <label class="relative flex flex-col p-4 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-rose-400 transition bg-white has-[:checked]:border-rose-600 has-[:checked]:bg-rose-50/50">
+                  <input type="radio" name="severity" value="Critical" required class="sr-only">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800">
+                      <i data-lucide="alert-octagon" class="w-3.5 h-3.5 mr-1 text-rose-600"></i>
+                      Critical
+                    </span>
+                    <i data-lucide="check-circle" class="w-4 h-4 text-rose-600 opacity-0 [[data-state=checked]_&]:opacity-100"></i>
+                  </div>
+                  <p class="text-xs text-slate-600">Direct impact on patient safety or product efficacy. Immediate batch quarantine.</p>
+                </label>
+
+                <!-- Major -->
+                <label class="relative flex flex-col p-4 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-amber-400 transition bg-white has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50/50">
+                  <input type="radio" name="severity" value="Major" required class="sr-only">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800">
+                      <i data-lucide="alert-triangle" class="w-3.5 h-3.5 mr-1 text-amber-600"></i>
+                      Major
+                    </span>
+                    <i data-lucide="check-circle" class="w-4 h-4 text-amber-600 opacity-0 [[data-state=checked]_&]:opacity-100"></i>
+                  </div>
+                  <p class="text-xs text-slate-600">Significant deviation from validated parameters or cGMP standard specifications.</p>
+                </label>
+
+                <!-- Minor -->
+                <label class="relative flex flex-col p-4 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-sky-400 transition bg-white has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50/50">
+                  <input type="radio" name="severity" value="Minor" required class="sr-only" checked>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-sky-100 text-sky-800">
+                      <i data-lucide="info" class="w-3.5 h-3.5 mr-1 text-sky-600"></i>
+                      Minor
+                    </span>
+                    <i data-lucide="check-circle" class="w-4 h-4 text-sky-600 opacity-0 [[data-state=checked]_&]:opacity-100"></i>
+                  </div>
+                  <p class="text-xs text-slate-600">Isolated deviation with no perceptible impact on product identity, quality, or purity.</p>
+                </label>
+
+              </div>
+            </div>
+
+            <!-- 6. Detailed Description -->
+            <div>
+              <label for="devDescInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                Detailed Observation & Description <span class="text-rose-500">*</span>
+              </label>
+              <textarea id="devDescInput" name="description" rows="4" required
+                placeholder="State precise factual observations, numerical results (e.g. OOS readings vs USP limits), instruments involved, lot numbers, and any immediate containment actions executed..."
+                class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition"></textarea>
+              <div class="flex justify-between items-center text-[11px] text-slate-500 mt-1">
+                <span>Must adhere to Good Documentation Practice (ALCOA+).</span>
+                <span id="charCount">0 characters</span>
+              </div>
+            </div>
+
+            <!-- 7. Created By (Logged QA User) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+              <div>
+                <label for="devCreatedByInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                  Initiated By (User / Title) <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <input type="text" id="devCreatedByInput" name="created_by" required value="Marcus Vance (QA Director)"
+                    class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition">
+                  <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                    <i data-lucide="user-check" class="w-4 h-4 text-slate-400"></i>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-end">
+                <div class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center space-x-2">
+                  <i data-lucide="shield" class="w-5 h-5 text-sky-600 flex-shrink-0"></i>
+                  <span>Submitting creates an immutable audit trail entry recording timestamp and author identity.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Actions Bar -->
+            <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+              <button type="button" onclick="resetNewDeviationForm()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition">
+                Reset Form
+              </button>
+              <div class="flex items-center space-x-3">
+                <button type="button" onclick="switchTab('workflow')" class="px-5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-semibold transition">
+                  Cancel
+                </button>
+                <button type="submit" id="btnSubmitDeviation" class="inline-flex items-center space-x-2 px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-md shadow-sky-600/20 transition">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  <span>Submit Deviation Record</span>
+                </button>
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+      </section>
+
+      <!-- ============================================================================== -->
+      <!-- TAB 3: DEVIATION & CAPA WORKFLOW TABLE -->
+      <!-- ============================================================================== -->
+      <section id="section-workflow" class="tab-section hidden space-y-6">
+
+        <!-- Filter & Search Control Bar -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Deviation & CAPA Workflow Management</h2>
+              <p class="text-xs text-slate-500">Track GxP investigations, assign corrective & preventive actions, and complete 21 CFR Part 11 sign-off.</p>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+              <button onclick="switchTab('log-deviation')" class="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Log Deviation</span>
+              </button>
+              <button onclick="refreshAllData()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Reload Records">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filters Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+            
+            <!-- Search Input -->
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="workflowSearchInput" oninput="applyWorkflowFilters()" placeholder="Search code, product, batch..."
+                class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+            </div>
+
+            <!-- Severity Filter -->
+            <div>
+              <select id="workflowSeverityFilter" onchange="applyWorkflowFilters()"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                <option value="ALL">All Severities</option>
+                <option value="Critical">Critical Only</option>
+                <option value="Major">Major Only</option>
+                <option value="Minor">Minor Only</option>
+              </select>
+            </div>
+
+            <!-- Status Filter -->
+            <div>
+              <select id="workflowStatusFilter" onchange="applyWorkflowFilters()"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                <option value="ALL">All Statuses</option>
+                <option value="Open">Open</option>
+                <option value="Under Investigation">Under Investigation</option>
+                <option value="CAPA Assigned">CAPA Assigned</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+
+            <!-- Department Filter -->
+            <div>
+              <select id="workflowDeptFilter" onchange="applyWorkflowFilters()"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                <option value="ALL">All Departments</option>
+                <option value="Quality Control Lab">Quality Control Lab</option>
+                <option value="Tablet Manufacturing">Tablet Manufacturing</option>
+                <option value="Packaging">Packaging</option>
+                <option value="Warehouse">Warehouse</option>
+              </select>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Workflow Data Table Container -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs whitespace-normal">
+              <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-200">
+                <tr>
+                  <th scope="col" class="py-3 px-3 w-32 whitespace-nowrap">Code & Date</th>
+                  <th scope="col" class="py-3 px-3 min-w-[180px]">Product & Batch</th>
+                  <th scope="col" class="py-3 px-3 w-36 whitespace-nowrap">Department</th>
+                  <th scope="col" class="py-3 px-2 w-24 text-center whitespace-nowrap">Severity</th>
+                  <th scope="col" class="py-3 px-2 w-32 text-center whitespace-nowrap">Status</th>
+                  <th scope="col" class="py-3 px-3 w-36 whitespace-nowrap">CAPA Action</th>
+                  <th scope="col" class="py-3 px-3 text-right whitespace-nowrap w-48">Workflow Actions</th>
+                </tr>
+              </thead>
+              <tbody id="workflowTableBody" class="divide-y divide-slate-100 font-normal text-slate-700">
+                <!-- Dynamically rendered rows -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="workflowEmptyState" class="hidden py-12 text-center text-slate-500 space-y-3">
+            <div class="w-12 h-12 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-slate-400">
+              <i data-lucide="inbox" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-medium">No deviation records match your active filters</p>
+            <button onclick="resetWorkflowFilters()" class="text-xs text-sky-600 font-semibold hover:underline">
+              Clear all filters
+            </button>
+          </div>
+
+          <!-- Table Footer -->
+          <div class="p-4 bg-slate-50/60 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>
+              Showing <span id="workflowShownCount" class="font-semibold text-slate-800">0</span> of <span id="workflowTotalCount" class="font-semibold text-slate-800">0</span> records
+            </div>
+            <div class="flex items-center space-x-1.5 text-[11px]">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>21 CFR Part 11 Electronic Signature required for closure</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ============================================================================== -->
+      <!-- TAB 4: IMMUTABLE AUDIT TRAIL -->
+      <!-- ============================================================================== -->
+      <section id="section-audit-trail" class="tab-section hidden space-y-6">
+
+        <!-- Regulatory Banner -->
+        <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 rounded-2xl p-6 text-white border border-emerald-900/50 shadow-sm relative overflow-hidden">
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-medium">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span>21 CFR Part 11.10(e) Immutable Log Active</span>
+              </div>
+              <h2 class="text-xl font-bold tracking-tight">Time-Stamped GxP Audit Trail</h2>
+              <p class="text-slate-300 text-xs max-w-2xl">
+                Computer-generated, append-only security log recording every creation, status transition, CAPA assignment, and cryptographic electronic signature. Read-only by regulatory mandate.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportAuditTrailCSV()" class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Download CSV Audit Log</span>
+              </button>
+              <button onclick="refreshAllData()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Refresh Log">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit Filters -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="w-full sm:w-72 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="auditSearchInput" oninput="applyAuditFilters()" placeholder="Filter by record code, author, remark..."
+              class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+          </div>
+
+          <div class="w-full sm:w-auto flex items-center space-x-3">
+            <select id="auditActionFilter" onchange="applyAuditFilters()"
+              class="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+              <option value="ALL">All Actions</option>
+              <option value="CREATED">CREATED</option>
+              <option value="STATUS_CHANGE">STATUS_CHANGE</option>
+              <option value="CAPA_ASSIGNED">CAPA_ASSIGNED</option>
+              <option value="CLOSED_ESIGN">CLOSED_ESIGN (Electronic Signature)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Audit Table Container -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-200">
+                <tr>
+                  <th scope="col" class="py-3.5 px-4 font-mono">Timestamp (UTC/Local)</th>
+                  <th scope="col" class="py-3.5 px-4">Record Code</th>
+                  <th scope="col" class="py-3.5 px-4">Action Type</th>
+                  <th scope="col" class="py-3.5 px-4">Field & Details</th>
+                  <th scope="col" class="py-3.5 px-4">Performed By</th>
+                  <th scope="col" class="py-3.5 px-4">21 CFR Part 11 E-Signature</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody" class="divide-y divide-slate-100 font-normal text-slate-700">
+                <!-- Dynamically populated from audit_trail ordered by changed_at DESC -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="auditEmptyState" class="hidden py-12 text-center text-slate-500 space-y-2">
+            <i data-lucide="shield-off" class="w-8 h-8 mx-auto text-slate-400"></i>
+            <p class="text-sm font-medium">No audit records match your query.</p>
+          </div>
+
+          <!-- Audit Table Footer -->
+          <div class="p-4 bg-slate-50/60 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>
+              Displaying <span id="auditShownCount" class="font-semibold text-slate-800">0</span> audit entries (ordered by <code class="font-mono text-emerald-700 bg-emerald-50 px-1 rounded">changed_at DESC</code>)
+            </div>
+            <div class="flex items-center space-x-2 text-[11px] font-mono">
+              <span class="text-slate-400">Audit Storage Engine:</span>
+              <span class="text-emerald-700 font-semibold">PostgreSQL Immutable Log</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============================================================================== -->
+  <!-- MODAL 1: 21 CFR PART 11 ELECTRONIC SIGNATURE MODAL -->
+  <!-- ============================================================================== -->
+  <div id="esignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm hidden modal-overlay">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden modal-content">
+      
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-slate-900 to-indigo-950 p-5 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+            <i data-lucide="fingerprint" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">21 CFR Part 11 Electronic Signature</h3>
+            <p class="text-[11px] text-slate-300">Formal Quality Closure Authorization</p>
+          </div>
+        </div>
+        <button onclick="closeEsignModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="esignForm" onsubmit="handleEsignSubmit(event)" class="p-6 space-y-4">
+        
+        <input type="hidden" id="esignDeviationId">
+        <input type="hidden" id="esignDeviationCode">
+
+        <!-- Target Deviation Badge -->
+        <div class="p-3 bg-sky-50 border border-sky-100 rounded-xl flex items-center justify-between">
+          <span class="text-xs font-semibold text-sky-900">Target Record:</span>
+          <span id="esignCodeDisplay" class="font-mono text-xs font-bold text-sky-700 bg-white px-2 py-0.5 rounded border border-sky-200">DEV-2026-001</span>
+        </div>
+
+        <!-- Regulatory Certification Statement -->
+        <div class="text-[11px] leading-relaxed text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
+          <div class="font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+            Legal Attestation & Verification Statement
+          </div>
+          <p>
+            "I hereby certify under 21 CFR Part 11 that all corrective/preventive actions have been reviewed and verified for GMP compliance. Executing this signature legally binds this closure action."
+          </p>
+        </div>
+
+        <!-- Reviewer Name -->
+        <div>
+          <label for="esignReviewerName" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            QA Reviewer Full Legal Name <span class="text-rose-500">*</span>
+          </label>
+          <input type="text" id="esignReviewerName" required value="Marcus Vance"
+            placeholder="e.g. Marcus Vance, QA Director"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+        </div>
+
+        <!-- 4-Digit Security PIN -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="esignPin" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              4-Digit Authorization PIN <span class="text-rose-500">*</span>
+            </label>
+            <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Demo PIN: 1234</span>
+          </div>
+          <div class="relative">
+            <input type="password" id="esignPin" maxlength="4" pattern="[0-9]{4}" required placeholder="••••"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-center text-lg font-mono tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+          </div>
+          <p id="esignErrorText" class="text-[11px] text-rose-600 font-medium mt-1 hidden"></p>
+        </div>
+
+        <!-- Closure Notes -->
+        <div>
+          <label for="esignClosureNotes" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            QA Closure Concurrence Justification <span class="text-rose-500">*</span>
+          </label>
+          <textarea id="esignClosureNotes" rows="2" required placeholder="Verification statement regarding CAPA completion, lot disposition, and compliance review..."
+            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">Root cause thoroughly investigated, CAPA effectiveness confirmed, and product disposition approved for release.</textarea>
+        </div>
+
+        <!-- Signature Timestamp preview -->
+        <div class="text-[10px] font-mono text-slate-500 flex items-center justify-between pt-1">
+          <span>Security Token: SHA-256 HMAC</span>
+          <span id="esignTimestampPreview" class="text-slate-600">Live Timestamp</span>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end space-x-2">
+          <button type="button" onclick="closeEsignModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Cancel
+          </button>
+          <button type="submit" id="btnConfirmEsign" class="inline-flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-md shadow-emerald-600/20 transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Authorize & Close Deviation</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================================== -->
+  <!-- MODAL 2: ASSIGN CAPA MODAL -->
+  <!-- ============================================================================== -->
+  <div id="capaModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm hidden modal-overlay">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden modal-content">
+      
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-slate-900 to-sky-950 p-5 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
+            <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Assign Corrective / Preventive Action (CAPA)</h3>
+            <p class="text-[11px] text-slate-300">ISO 9001 & cGMP Quality Remediation</p>
+          </div>
+        </div>
+        <button onclick="closeCapaModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="capaForm" onsubmit="handleCapaSubmit(event)" class="p-6 space-y-4">
+        
+        <input type="hidden" id="capaDeviationId">
+        <input type="hidden" id="capaDeviationCode">
+
+        <!-- Linked Deviation Preview -->
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Linked Deviation:</span>
+            <span id="capaModalDevCode" class="font-mono font-bold text-sky-700">DEV-2026-002</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Product / Batch:</span>
+            <span id="capaModalProduct" class="font-semibold text-slate-800">Paracetamol 650mg</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- CAPA Code (Auto-generated) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              CAPA Code
+            </label>
+            <input type="text" id="capaCodeInput" name="capa_code" readonly required
+              class="w-full bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-700 cursor-not-allowed">
+          </div>
+
+          <!-- CAPA Type -->
+          <div>
+            <label for="capaTypeSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              CAPA Type <span class="text-rose-500">*</span>
+            </label>
+            <select id="capaTypeSelect" name="capa_type" required
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Corrective Action">Corrective Action</option>
+              <option value="Preventive Action">Preventive Action</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Action Plan -->
+        <div>
+          <label for="capaActionPlan" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            Action Plan & Implementation Tasks <span class="text-rose-500">*</span>
+          </label>
+          <textarea id="capaActionPlan" name="action_plan" rows="3" required
+            placeholder="Specify engineering recalibration, SOP updates, training, or supplier re-audit tasks..."
+            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Assigned To -->
+          <div>
+            <label for="capaAssignedTo" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Assigned Investigator / Lead <span class="text-rose-500">*</span>
+            </label>
+            <input type="text" id="capaAssignedTo" name="assigned_to" required
+              placeholder="e.g. Alex Chen (Senior Engineer)"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+
+          <!-- Target Date -->
+          <div>
+            <label for="capaTargetDate" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Target Completion Date <span class="text-rose-500">*</span>
+            </label>
+            <input type="date" id="capaTargetDate" name="target_date" required
+              class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end space-x-2">
+          <button type="button" onclick="closeCapaModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Cancel
+          </button>
+          <button type="submit" id="btnSaveCapa" class="inline-flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-md shadow-sky-600/20 transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Save CAPA & Advance Status</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================================== -->
+  <!-- MODAL 3: VIEW DEVIATION DETAILS MODAL -->
+  <!-- ============================================================================== -->
+  <div id="detailsModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm hidden modal-overlay">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden modal-content">
+      
+      <!-- Modal Header -->
+      <div class="bg-slate-900 p-5 text-white flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h3 id="detailsModalTitle" class="text-base font-bold">DEV-2026-001</h3>
+              <span id="detailsModalSeverityBadge" class="text-xs px-2 py-0.5 rounded-full font-semibold">Critical</span>
+              <span id="detailsModalStatusBadge" class="text-xs px-2 py-0.5 rounded-full font-semibold">Closed</span>
+            </div>
+            <p id="detailsModalSubtitle" class="text-xs text-slate-400">Quality Non-Conformance Dossier</p>
+          </div>
+        </div>
+        <button onclick="closeDetailsModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="detailsModalBody" class="p-6 overflow-y-auto space-y-5 text-xs text-slate-700">
+        <!-- Dynamically populated via JS -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span class="text-[11px] text-slate-500 font-mono">21 CFR Part 11 Controlled Record</span>
+        <button onclick="closeDetailsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================================== -->
+  <!-- MODAL 4: SUPABASE CONFIGURATION MODAL -->
+  <!-- ============================================================================== -->
+  <div id="configModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm hidden modal-overlay">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden modal-content">
+      
+      <div class="bg-slate-900 p-5 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
+            <i data-lucide="database" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Supabase Database Connection</h3>
+            <p class="text-[11px] text-slate-400">Live PostgreSQL backend configuration</p>
+          </div>
+        </div>
+        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-slate-600">
+          <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="info" class="w-4 h-4 text-sky-600"></i>
+            Live PostgreSQL Tables
+          </div>
+          <p>
+            PharmaQMS connects to the existing tables: <code class="font-mono text-slate-800 bg-white px-1 py-0.5 rounded border">deviations</code>, 
+            <code class="font-mono text-slate-800 bg-white px-1 py-0.5 rounded border">capa_actions</code>, and 
+            <code class="font-mono text-slate-800 bg-white px-1 py-0.5 rounded border">audit_trail</code>.
+          </p>
+        </div>
+
+        <div>
+          <label for="configUrlInput" class="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            SUPABASE_URL
+          </label>
+          <input type="text" id="configUrlInput" placeholder="https://xyzcompany.supabase.co"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+        </div>
+
+        <div>
+          <label for="configKeyInput" class="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            SUPABASE_ANON_KEY
+          </label>
+          <input type="password" id="configKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+        </div>
+
+        <div id="configStatusMessage" class="text-xs font-medium hidden"></div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+          <button type="button" onclick="loadSchemaInstructions()" class="text-sky-600 hover:underline font-semibold">
+            View schema.sql
+          </button>
+          <div class="flex items-center space-x-2">
+            <button type="button" onclick="closeConfigModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+              Cancel
+            </button>
+            <button type="button" onclick="saveSupabaseConfig()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold transition">
+              Save & Reconnect
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
